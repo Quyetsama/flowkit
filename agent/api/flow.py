@@ -46,6 +46,7 @@ from agent.services.watermark_remover import (
     run_delogo,
     poll_media_download_url,
     get_media_dimensions,
+    is_video_path,
 )
 
 from agent.studio.profile_manager import profile_manager
@@ -1706,12 +1707,14 @@ async def remove_watermark(body: RemoveWatermarkRequest):
             raise HTTPException(404, f"File không tồn tại: {body.file_path}")
         src_path = src_p
         if is_video is None:
-            is_video = src_p.suffix.lower() in (".mp4", ".webm", ".mov", ".mkv")
+            is_video = is_video_path(src_p)
 
     elif body.url:
         dl_url = body.url
         if is_video is None:
-            is_video = ("/video/" in dl_url) or any(ext in dl_url.lower() for ext in (".mp4", ".webm"))
+            is_video = ("/video/" in dl_url) or any(
+                ext in dl_url.lower() for ext in (".mp4", ".webm", ".mov", ".mkv", ".m4v")
+            )
         ext = ".mp4" if is_video else ".jpg"
         src_path = FLOW_OUTPUT_DIR / f"dl_{uuid.uuid4().hex[:12]}{ext}"
         await asyncio.to_thread(download_media_file, dl_url, str(src_path))
@@ -1769,7 +1772,7 @@ async def remove_watermark_file(
     suffix = Path(orig_name).suffix.lower()
 
     if is_video is None:
-        is_video = suffix in (".mp4", ".webm", ".mov", ".mkv") or (file.content_type and "video" in file.content_type)
+        is_video = is_video_path(orig_name) or bool(file.content_type and "video" in file.content_type)
 
     if not suffix:
         suffix = ".mp4" if is_video else ".jpg"

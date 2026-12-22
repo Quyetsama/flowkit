@@ -192,3 +192,72 @@ async def test_generate_video_full_endpoint(monkeypatch, tmp_path):
     assert "clean_url" in res
     assert Path(res["clean_file_path"]).exists()
 
+
+
+def test_detect_watermark_finds_corner_anchor():
+    """Auto-detection must find a resized sparkle without a fixed offset."""
+    import cv2
+    import numpy as np
+    from agent.services.watermark_remover import detect_watermark, load_watermark_alpha_48
+
+    h, w = 768, 1376
+    # Smooth gradient keeps the test deterministic while avoiding a flat patch.
+    x = np.linspace(0, 255, w, dtype=np.float32)[None, :]
+    y = np.linspace(0, 180, h, dtype=np.float32)[:, None]
+    img = np.dstack(
+        [
+            np.broadcast_to(x, (h, w)),
+            np.broadcast_to(y, (h, w)),
+            np.full((h, w), 120, dtype=np.float32),
+        ]
+    )
+    img = np.clip(img, 0, 255).astype(np.uint8)
+    cv2.circle(img, (300, 300), 60, (20, 20, 20), -1)
+
+    alpha = load_watermark_alpha_48()
+    assert alpha is not None
+    size = 46
+    px, py = w - 120, h - 120
+    template = cv2.resize(alpha, (size, size), interpolation=cv2.INTER_CUBIC)
+    a = (template * 0.60)[:, :, None]
+    patch = img[py : py + size, px : px + size].astype(np.float32)
+    img[py : py + size, px : px + size] = np.clip(
+        patch * (1.0 - a) + 255.0 * a, 0, 255
+    ).astype(np.uint8)
+
+    detection = detect_watermark(img, alpha)
+    assert detection is not None
+    assert abs(detection.x - px) <= 3
+    assert abs(detection.y - py) <= 3
+    assert abs(detection.size - size) <= 2
+
+
+def test_detect_watermark_rejects_clean_image():
+    import numpy as np
+    from agent.services.watermark_remover import detect_watermark
+
+    img = np.full((768, 1376, 3), 240, dtype=np.uint8)
+    assert detect_watermark(img) is None
+
+
+def test_remove_image_watermark_inpaint(tmp_path):
+    import cv2
+    import numpy as np
+    from agent.services.watermark_remover import remove_image_watermark_inpaint
+
+    img = np.full((320, 320, 3), (130, 170, 120), dtype=np.uint8)
+    cv2.circle(img, (160, 160), 90, (90, 140, 200), -1)
+    cv2.rectangle(img, (240, 240), (284, 284), (0, 0, 255), -1)
+
+    src = str(tmp_path / "logo.png")
+    dst = str(tmp_path / "logo_clean.png")
+    cv2.imwrite(src, img)
+
+    assert remove_image_watermark_inpaint(src, dst, box=(240, 240, 45, 45)) is True
+    out = cv2.imread(dst)
+    assert out is not None
+    assert out.shape == img.shape
+    # The red rectangle must be gone; inpainting should restore the
+    # surrounding green background, not the saturated red logo.
+    assert int(out[262, 262, 2]) < 200
+    assert int(out[262, 262, 1]) > 100

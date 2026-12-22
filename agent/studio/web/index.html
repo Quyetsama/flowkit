@@ -46,15 +46,18 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex items-center gap-2 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
-        <button id="tab-btn-batch" onclick="switchTab('batch')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow">
+      <nav class="flex flex-wrap items-center gap-2 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+        <button id="tab-btn-batch" onclick="switchTab('batch')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow whitespace-nowrap">
           <i data-lucide="layers" class="w-4 h-4"></i> Tạo Hàng Loạt
         </button>
-        <button id="tab-btn-profiles" onclick="switchTab('profiles')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white">
+        <button id="tab-btn-profiles" onclick="switchTab('profiles')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white whitespace-nowrap">
           <i data-lucide="users" class="w-4 h-4"></i> Quản Lý Profiles
           <span id="badge-profiles-count" class="bg-slate-800 text-slate-300 text-xs px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <a href="/swagger" target="_blank" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20">
+        <button id="tab-btn-delogo" onclick="switchTab('delogo')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white whitespace-nowrap">
+          <i data-lucide="wand-2" class="w-4 h-4"></i> Nhập Ảnh & Video
+        </button>
+        <a href="/swagger" target="_blank" class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/40 border border-emerald-500/20 whitespace-nowrap">
           <i data-lucide="file-code" class="w-4 h-4"></i> Swagger API
         </a>
       </nav>
@@ -271,13 +274,235 @@
       </div>
     </div>
 
+    <!-- TAB 3: MEDIA IMPORT & DELOGO STUDIO -->
+    <div id="tab-delogo" class="hidden space-y-6">
+
+      <!-- Top Overview Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+          <div class="p-3 bg-blue-500/10 text-blue-400 rounded-lg"><i data-lucide="images" class="w-6 h-6"></i></div>
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">Media Đã Nạp</div>
+            <div id="delogo-stat-total" class="text-2xl font-bold text-white">0</div>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+          <div class="p-3 bg-amber-500/10 text-amber-400 rounded-lg"><i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i></div>
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">Đang Xử Lý</div>
+            <div id="delogo-stat-processing" class="text-2xl font-bold text-amber-400">0</div>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+          <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-lg"><i data-lucide="check-circle-2" class="w-6 h-6"></i></div>
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">File Đã Làm Sạch</div>
+            <div id="delogo-stat-completed" class="text-2xl font-bold text-emerald-400">0</div>
+          </div>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center gap-4">
+          <div class="p-3 bg-indigo-500/10 text-indigo-400 rounded-lg"><i data-lucide="sparkles" class="w-6 h-6"></i></div>
+          <div>
+            <div class="text-xs text-slate-400 uppercase font-semibold">Thuật Toán</div>
+            <div id="delogo-stat-algo" class="text-[11px] font-bold text-indigo-300 leading-tight" title="Tự dò watermark + Reverse Alpha Blending">Tự động thông minh</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left: Media Input & Delogo Settings (5 cols) -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h2 class="text-base font-semibold flex items-center gap-2 text-white">
+              <i data-lucide="images" class="w-4 h-4 text-indigo-400"></i> Nhập Ảnh / Video Cần Xóa Logo
+            </h2>
+
+            <!-- Import Mode Switcher -->
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
+              <button type="button" id="btn-delogo-mode-upload" onclick="switchDelogoInputMode('upload')" class="py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white flex items-center justify-center gap-2 shadow transition">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i> Tải Từ Máy Tính
+              </button>
+              <button type="button" id="btn-delogo-mode-path" onclick="switchDelogoInputMode('path')" class="py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white flex items-center justify-center gap-2 transition">
+                <i data-lucide="folder" class="w-4 h-4"></i> Đường Dẫn / Folder
+              </button>
+            </div>
+
+            <!-- Upload Dropzone View -->
+            <div id="delogo-view-upload" class="space-y-3">
+              <div id="delogo-dropzone" onclick="document.getElementById('file-delogo-upload').click()" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-950/60 hover:bg-slate-950 flex flex-col items-center justify-center gap-2 group">
+                <div class="w-12 h-12 rounded-xl bg-indigo-500/10 group-hover:bg-indigo-500/20 text-indigo-400 flex items-center justify-center transition">
+                  <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-medium text-slate-200 group-hover:text-white">Kéo thả ảnh hoặc video vào đây</div>
+                  <div class="text-xs text-slate-400 mt-0.5">JPG, PNG, WebP, BMP, TIFF &middot; MP4, WebM, MOV, MKV</div>
+                </div>
+                <input type="file" id="file-delogo-upload" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,image/jpeg,image/png,image/webp,image/bmp,image/tiff,video/mp4,video/webm,video/quicktime,video/x-matroska,video/*" class="hidden" onchange="handleDelogoFilesSelect(this.files)">
+              </div>
+
+              <!-- Selected Upload Files List -->
+              <div id="delogo-upload-files-container" class="hidden space-y-2">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <span>File đã chọn (<span id="lbl-delogo-upload-count">0</span>):</span>
+                  <button type="button" onclick="clearDelogoUploadFiles()" class="text-rose-400 hover:text-rose-300">Xóa tất cả</button>
+                </div>
+                <div id="delogo-upload-files-list" class="max-h-40 overflow-y-auto space-y-1.5 p-2 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                  <!-- File pills rendered dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Path Scanner View -->
+            <div id="delogo-view-path" class="hidden space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Đường dẫn file hoặc thư mục trên máy tính</label>
+                <div class="flex gap-2">
+                  <input type="text" id="cfg-delogo-path" value="output/studio" placeholder="Ví dụ: output/studio hoặc /Users/.../my_image.png" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
+                  <button type="button" onclick="scanLocalVideos()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm flex items-center gap-1.5 font-medium transition shadow">
+                    <i data-lucide="scan" class="w-4 h-4"></i> Quét
+                  </button>
+                </div>
+              </div>
+
+              <!-- Scanned Files Container -->
+              <div id="delogo-scanned-container" class="hidden space-y-2">
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                  <span>Media phát hiện (<span id="lbl-delogo-scanned-count">0</span>):</span>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="toggleAllScanned(true)" class="text-indigo-400 hover:text-indigo-300">Chọn tất cả</button>
+                    <span>|</span>
+                    <button type="button" onclick="toggleAllScanned(false)" class="text-slate-400 hover:text-slate-300">Bỏ chọn</button>
+                  </div>
+                </div>
+                <div id="delogo-scanned-list" class="max-h-44 overflow-y-auto space-y-1 p-2 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+                  <!-- Checkbox items rendered dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <!-- Delogo Configuration Section -->
+            <div class="space-y-3 pt-3 border-t border-slate-800">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="sliders" class="w-3.5 h-3.5 text-indigo-400"></i> Cấu Hình Xóa Logo
+              </h3>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Chế độ & Thuật toán xóa logo</label>
+                <select id="cfg-delogo-algorithm" onchange="handleDelogoAlgorithmChange()" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none">
+                  <option value="auto" selected>✨ Tự động — Nhận diện Google, fallback Inpaint thông minh</option>
+                  <option value="lossless">🔬 Google Flow / Veo Lossless (khôi phục pixel gốc)</option>
+                  <option value="inpaint">🩹 Content-Aware Inpaint (logo bất kỳ, không cần alpha)</option>
+                  <option value="delogo_br">FFmpeg Delogo — Góc dưới phải</option>
+                  <option value="delogo_bl">FFmpeg Delogo — Góc dưới trái</option>
+                  <option value="delogo_tr">FFmpeg Delogo — Góc trên phải</option>
+                  <option value="delogo_tl">FFmpeg Delogo — Góc trên trái</option>
+                  <option value="custom">Tùy chỉnh tọa độ thủ công (Custom Box)</option>
+                </select>
+                <p id="lbl-algo-hint" class="text-[11px] text-indigo-400/90 mt-1">Tự dò vị trí/kích thước watermark, ước lượng độ đậm alpha theo từng file và khôi phục pixel gốc.</p>
+              </div>
+
+              <!-- Custom Coordinates Grid (Shown when 'custom' is selected) -->
+              <div id="delogo-custom-coords" class="hidden p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+                <div class="text-xs font-medium text-slate-300">Tọa độ vùng logo cần xóa (Pixel — tùy chọn)</div>
+                <div class="grid grid-cols-4 gap-2 text-xs">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">X</label>
+                    <input type="number" id="cfg-custom-x" placeholder="1130" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Y</label>
+                    <input type="number" id="cfg-custom-y" placeholder="575" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">W (Rộng)</label>
+                    <input type="number" id="cfg-custom-w" placeholder="65" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">H (Cao)</label>
+                    <input type="number" id="cfg-custom-h" placeholder="65" class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Output Directory -->
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Thư mục lưu file sạch (ảnh &amp; video)</label>
+                <div class="flex gap-2">
+                  <input type="text" id="cfg-delogo-output-dir" value="output/studio/delogo" class="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-sm text-white focus:border-indigo-500 focus:outline-none">
+                  <button type="button" onclick="openDelogoOutputFolder()" title="Mở thư mục trên máy tính" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-sm flex items-center gap-1 transition">
+                    <i data-lucide="folder-open" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Start Button -->
+            <div class="pt-2">
+              <button id="btn-delogo-start" onclick="startDelogoProcessing()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition disabled:opacity-50">
+                <i data-lucide="wand-2" class="w-4 h-4"></i> BẮT ĐẦU XÓA LOGO
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right: Progress & Results Table (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 flex flex-col h-full">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-semibold flex items-center gap-2 text-white">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i> Tiến Trình & Kết Quả Xóa Logo
+              </h2>
+              <span id="badge-delogo-status" class="text-xs px-2.5 py-1 rounded-full font-medium bg-slate-800 text-slate-400">Sẵn sàng</span>
+            </div>
+
+            <!-- Overall Progress Bar -->
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs text-slate-400">
+                <span>Tiến độ xử lý</span>
+                <span id="lbl-delogo-progress-percent">0%</span>
+              </div>
+              <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                <div id="bar-delogo-progress" class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-2 rounded-full transition-all duration-300 w-0"></div>
+              </div>
+            </div>
+
+            <!-- Results Table -->
+            <div class="flex-1 overflow-y-auto max-h-[560px] border border-slate-800/80 rounded-xl bg-slate-950/40">
+              <table class="w-full text-left text-xs">
+                <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-slate-400 uppercase font-semibold">
+                  <tr>
+                    <th class="py-2.5 px-3 w-10">#</th>
+                    <th class="py-2.5 px-3">Media</th>
+                    <th class="py-2.5 px-3 w-28">Thuật toán</th>
+                    <th class="py-2.5 px-3 w-28">Trạng thái</th>
+                    <th class="py-2.5 px-3 w-36 text-right">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="delogo-table-body" class="divide-y divide-slate-800/50">
+                  <tr>
+                    <td colspan="5" class="py-12 text-center text-slate-500">
+                      Chưa có file nào. Chọn hoặc tải lên ảnh/video bên trái rồi bấm Bắt đầu!
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+
   </main>
 
-  <!-- Video Preview Modal -->
+  <!-- Media Preview Modal -->
   <div id="video-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 id="modal-video-title" class="font-semibold text-white text-sm truncate">Xem Video</h3>
+        <h3 id="modal-video-title" class="font-semibold text-white text-sm truncate">Xem Media</h3>
         <button onclick="closeVideoModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="aspect-video bg-black rounded-xl overflow-hidden flex items-center justify-center">
@@ -290,6 +515,80 @@
           <i data-lucide="folder" class="w-3.5 h-3.5"></i> Mở Thư Mục
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Media Comparison Modal (Before & After) -->
+  <div id="compare-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-5xl w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 bg-indigo-500/10 text-indigo-400 rounded-lg">
+            <i data-lucide="columns-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="compare-modal-title" class="font-bold text-white text-base">So Sánh Trước & Sau Khi Xóa Logo</h3>
+            <p id="compare-modal-subtitle" class="text-xs text-slate-400">Phát đồng bộ cả 2 video để đối chiếu chi tiết vùng logo</p>
+          </div>
+        </div>
+        <button onclick="closeCompareModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Side by Side Media Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Original Media -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="px-2.5 py-1 rounded-full font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> Media Gốc (Có Watermark)
+            </span>
+          </div>
+          <div class="aspect-video bg-black rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
+            <video id="compare-video-orig" controls class="w-full h-full object-contain" muted></video>
+            <img id="compare-img-orig" class="w-full h-full object-contain hidden" alt="Media gốc" />
+          </div>
+        </div>
+
+        <!-- Cleaned Media -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="px-2.5 py-1 rounded-full font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> File Sạch (Đã Xóa Logo)
+            </span>
+          </div>
+          <div class="aspect-video bg-black rounded-xl overflow-hidden border border-emerald-500/30 flex items-center justify-center">
+            <video id="compare-video-clean" controls class="w-full h-full object-contain"></video>
+            <img id="compare-img-clean" class="w-full h-full object-contain hidden" alt="Media sạch" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sync Controls & Actions Footer -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 text-xs">
+        <div id="compare-sync-controls" class="flex items-center gap-2">
+          <button type="button" onclick="syncPlayBoth()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-medium flex items-center gap-1.5 transition shadow">
+            <i data-lucide="play" class="w-4 h-4 fill-white"></i> Phát Cả Hai
+          </button>
+          <button type="button" onclick="syncPauseBoth()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="pause" class="w-4 h-4"></i> Dừng
+          </button>
+          <button type="button" onclick="syncRestartBoth()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition flex items-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Về đầu
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a id="btn-compare-download" href="#" download class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium flex items-center gap-1.5 transition shadow">
+            <i data-lucide="download" class="w-4 h-4"></i> <span id="lbl-compare-download">Tải File Sạch</span>
+          </a>
+          <button type="button" onclick="openDelogoOutputFolder()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="folder" class="w-4 h-4"></i> Mở Thư Mục
+          </button>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -328,20 +627,31 @@
       activeTab = tab;
       const btnBatch = document.getElementById('tab-btn-batch');
       const btnProfiles = document.getElementById('tab-btn-profiles');
+      const btnDelogo = document.getElementById('tab-btn-delogo');
       const viewBatch = document.getElementById('tab-batch');
       const viewProfiles = document.getElementById('tab-profiles');
+      const viewDelogo = document.getElementById('tab-delogo');
+
+      // Reset tabs
+      btnBatch.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white';
+      btnProfiles.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white';
+      btnDelogo.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white';
+
+      viewBatch.classList.add('hidden');
+      viewProfiles.classList.add('hidden');
+      viewDelogo.classList.add('hidden');
 
       if (tab === 'batch') {
         btnBatch.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow';
-        btnProfiles.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white';
         viewBatch.classList.remove('hidden');
-        viewProfiles.classList.add('hidden');
-      } else {
+      } else if (tab === 'profiles') {
         btnProfiles.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow';
-        btnBatch.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition text-slate-400 hover:text-white';
         viewProfiles.classList.remove('hidden');
-        viewBatch.classList.add('hidden');
         loadProfiles(true);
+      } else if (tab === 'delogo') {
+        btnDelogo.className = 'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition bg-indigo-600 text-white shadow';
+        viewDelogo.classList.remove('hidden');
+        updateDelogoStats();
       }
       lucide.createIcons();
     }
@@ -782,7 +1092,604 @@
 
     document.getElementById('cfg-prompts').addEventListener('input', updatePromptCount);
 
+    // --- Delogo Feature Logic ---
+    let delogoInputMode = 'upload';
+    let delogoUploadFiles = [];
+    let delogoScannedFiles = [];
+    let delogoSelectedScannedPaths = new Set();
+    let delogoResults = [];
+
+    const IMAGE_EXT_RE = /\.(jpe?g|png|webp|bmp|tiff?)$/i;
+    const VIDEO_EXT_RE = /\.(mp4|webm|mov|mkv|avi|m4v|qt)$/i;
+
+    function isImageFilename(name) {
+      return IMAGE_EXT_RE.test(name || '');
+    }
+
+    function isVideoFilename(name) {
+      return VIDEO_EXT_RE.test(name || '');
+    }
+
+    function isSupportedMediaFile(file) {
+      return isImageFilename(file.name) || isVideoFilename(file.name)
+        || (file.type && (file.type.startsWith('image/') || file.type.startsWith('video/')));
+    }
+
+    function mediaTypeLabel(name, isVideoFlag) {
+      if (typeof isVideoFlag === 'boolean') return isVideoFlag ? 'VIDEO' : 'ẢNH';
+      if (isVideoFilename(name)) return 'VIDEO';
+      if (isImageFilename(name)) return 'ẢNH';
+      return 'MEDIA';
+    }
+
+    function mediaTypeIcon(name, isVideoFlag) {
+      return (isVideoFlag === true || (isVideoFlag === undefined && isVideoFilename(name))) ? 'video' : 'image';
+    }
+
+    function switchDelogoInputMode(mode) {
+      delogoInputMode = mode;
+      const btnUpload = document.getElementById('btn-delogo-mode-upload');
+      const btnPath = document.getElementById('btn-delogo-mode-path');
+      const viewUpload = document.getElementById('delogo-view-upload');
+      const viewPath = document.getElementById('delogo-view-path');
+
+      if (mode === 'upload') {
+        btnUpload.className = 'py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white flex items-center justify-center gap-2 shadow transition';
+        btnPath.className = 'py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white flex items-center justify-center gap-2 transition';
+        viewUpload.classList.remove('hidden');
+        viewPath.classList.add('hidden');
+      } else {
+        btnPath.className = 'py-2 rounded-lg text-sm font-medium bg-indigo-600 text-white flex items-center justify-center gap-2 shadow transition';
+        btnUpload.className = 'py-2 rounded-lg text-sm font-medium text-slate-400 hover:text-white flex items-center justify-center gap-2 transition';
+        viewPath.classList.remove('hidden');
+        viewUpload.classList.add('hidden');
+      }
+      updateDelogoStats();
+      lucide.createIcons();
+    }
+
+    // Drag and Drop support
+    function setupDelogoDropzone() {
+      const dropzone = document.getElementById('delogo-dropzone');
+      if (!dropzone) return;
+
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('border-indigo-500', 'bg-indigo-950/20');
+        });
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('border-indigo-500', 'bg-indigo-950/20');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        handleDelogoFilesSelect(files);
+      });
+    }
+
+    function handleDelogoFilesSelect(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      let rejected = 0;
+      for (let i = 0; i < fileList.length; i++) {
+        const file = fileList[i];
+        if (!isSupportedMediaFile(file)) {
+          rejected += 1;
+          continue;
+        }
+        if (!delogoUploadFiles.some(f => f.name === file.name && f.size === file.size)) {
+          delogoUploadFiles.push(file);
+        }
+      }
+      if (rejected > 0) {
+        alert(`${rejected} file không được hỗ trợ. Chỉ nhận ảnh (JPG/PNG/WebP/BMP/TIFF) và video (MP4/WebM/MOV/MKV).`);
+      }
+      renderDelogoUploadFiles();
+    }
+
+    function renderDelogoUploadFiles() {
+      const container = document.getElementById('delogo-upload-files-container');
+      const list = document.getElementById('delogo-upload-files-list');
+      const countLbl = document.getElementById('lbl-delogo-upload-count');
+
+      countLbl.innerText = delogoUploadFiles.length;
+      if (delogoUploadFiles.length === 0) {
+        container.classList.add('hidden');
+        list.innerHTML = '';
+        updateDelogoStats();
+        return;
+      }
+
+      container.classList.remove('hidden');
+      list.innerHTML = '';
+      delogoUploadFiles.forEach((f, idx) => {
+        const sizeMb = (f.size / (1024 * 1024)).toFixed(1);
+        const isVideo = isVideoFilename(f.name) || (f.type && f.type.startsWith('video/'));
+        const typeLabel = isVideo ? 'VIDEO' : 'ẢNH';
+        const typeClass = isVideo ? 'bg-violet-500/10 text-violet-300 border-violet-500/20' : 'bg-sky-500/10 text-sky-300 border-sky-500/20';
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300';
+        item.innerHTML = `
+          <div class="flex items-center gap-2 truncate">
+            <i data-lucide="${isVideo ? 'video' : 'image'}" class="w-3.5 h-3.5 ${isVideo ? 'text-violet-400' : 'text-sky-400'} shrink-0"></i>
+            <span class="truncate font-mono">${f.name}</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded border ${typeClass} shrink-0">${typeLabel}</span>
+            <span class="text-[10px] text-slate-500">(${sizeMb} MB)</span>
+          </div>
+          <button type="button" onclick="removeDelogoUploadFile(${idx})" class="p-1 text-slate-400 hover:text-rose-400 transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        list.appendChild(item);
+      });
+      updateDelogoStats();
+      lucide.createIcons();
+    }
+
+    function removeDelogoUploadFile(index) {
+      delogoUploadFiles.splice(index, 1);
+      renderDelogoUploadFiles();
+    }
+
+    function clearDelogoUploadFiles() {
+      delogoUploadFiles = [];
+      renderDelogoUploadFiles();
+      const input = document.getElementById('file-delogo-upload');
+      if (input) input.value = '';
+    }
+
+    async function scanLocalVideos() {
+      const pathInput = document.getElementById('cfg-delogo-path').value.trim();
+      if (!pathInput) {
+        alert('Vui lòng nhập đường dẫn thư mục hoặc file!');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/studio/delogo/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: pathInput })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert('Lỗi: ' + (data.detail || data.error));
+          return;
+        }
+
+        delogoScannedFiles = data.files || [];
+        delogoSelectedScannedPaths = new Set(delogoScannedFiles.map(f => f.path));
+        renderScannedFiles();
+      } catch (err) {
+        alert('Lỗi khi quét thư mục: ' + err);
+      }
+    }
+
+    function renderScannedFiles() {
+      const container = document.getElementById('delogo-scanned-container');
+      const list = document.getElementById('delogo-scanned-list');
+      const countLbl = document.getElementById('lbl-delogo-scanned-count');
+
+      countLbl.innerText = delogoScannedFiles.length;
+      if (delogoScannedFiles.length === 0) {
+        container.classList.add('hidden');
+        list.innerHTML = '';
+        updateDelogoStats();
+        return;
+      }
+
+      container.classList.remove('hidden');
+      list.innerHTML = '';
+      delogoScannedFiles.forEach((f) => {
+        const isChecked = delogoSelectedScannedPaths.has(f.path);
+        const sizeMb = (f.size_bytes / (1024 * 1024)).toFixed(1);
+        const dur = f.duration ? `${f.duration}s` : '';
+        const res = f.width ? `${f.width}x${f.height}` : '';
+        const isVideo = f.is_video === true || f.media_type === 'video' || isVideoFilename(f.name);
+        const typeLabel = isVideo ? 'VIDEO' : 'ẢNH';
+        const typeClass = isVideo ? 'bg-violet-500/10 text-violet-300 border-violet-500/20' : 'bg-sky-500/10 text-sky-300 border-sky-500/20';
+
+        const item = document.createElement('label');
+        item.className = 'flex items-center justify-between p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:border-slate-700 cursor-pointer transition';
+        item.innerHTML = `
+          <div class="flex items-center gap-2 truncate">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleScannedFile('${f.path.replace(/\\/g, '\\\\')}', this.checked)" class="w-3.5 h-3.5 rounded bg-slate-950 border-slate-700 text-indigo-600 focus:ring-0">
+            <i data-lucide="${isVideo ? 'video' : 'image'}" class="w-3.5 h-3.5 ${isVideo ? 'text-violet-400' : 'text-sky-400'} shrink-0"></i>
+            <span class="truncate font-mono text-slate-200 text-xs">${f.name}</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded border ${typeClass} shrink-0">${typeLabel}</span>
+          </div>
+          <div class="flex items-center gap-2 text-[10px] text-slate-400 shrink-0 font-mono">
+            ${res ? `<span>${res}</span>` : ''}
+            ${dur ? `<span>${dur}</span>` : ''}
+            <span>${sizeMb} MB</span>
+          </div>
+        `;
+        list.appendChild(item);
+      });
+      updateDelogoStats();
+      lucide.createIcons();
+    }
+
+    function toggleScannedFile(filePath, checked) {
+      if (checked) {
+        delogoSelectedScannedPaths.add(filePath);
+      } else {
+        delogoSelectedScannedPaths.delete(filePath);
+      }
+      updateDelogoStats();
+    }
+
+    function toggleAllScanned(checked) {
+      if (checked) {
+        delogoSelectedScannedPaths = new Set(delogoScannedFiles.map(f => f.path));
+      } else {
+        delogoSelectedScannedPaths.clear();
+      }
+      renderScannedFiles();
+    }
+
+    function handleDelogoAlgorithmChange() {
+      const algo = document.getElementById('cfg-delogo-algorithm').value;
+      const customCoords = document.getElementById('delogo-custom-coords');
+      const hint = document.getElementById('lbl-algo-hint');
+      const statAlgo = document.getElementById('delogo-stat-algo');
+
+      const showCoords = algo === 'auto' || algo === 'inpaint' || algo === 'custom';
+      if (showCoords) {
+        customCoords.classList.remove('hidden');
+      } else {
+        customCoords.classList.add('hidden');
+      }
+
+      if (algo === 'auto') {
+        hint.innerText = 'Tự dò vị trí/kích thước watermark và ước lượng alpha theo từng file. Không phải watermark Google sẽ tự chuyển sang Inpaint.';
+        statAlgo.innerText = 'Tự động thông minh';
+      } else if (algo === 'inpaint') {
+        hint.innerText = 'Xóa logo bất kỳ bằng inpainting vùng chọn. Có thể nhập tọa độ bên dưới hoặc để trống dùng góc dưới phải.';
+        statAlgo.innerText = 'Content-Aware Inpaint';
+      } else if (algo === 'custom') {
+        hint.innerText = 'Nhập tọa độ thủ công x, y, chiều rộng w, chiều cao h của logo.';
+        statAlgo.innerText = 'Tùy chỉnh tọa độ';
+      } else if (algo === 'lossless') {
+        hint.innerText = 'Chỉ dùng Reverse Alpha Blending cho watermark Google Flow/Veo, giữ nguyên chi tiết gốc.';
+        statAlgo.innerText = 'Lossless Alpha 48x48';
+      } else if (algo === 'delogo_br') {
+        hint.innerText = 'FFmpeg delogo góc dưới phải (Google Flow, Veo, Imagen 3, TikTok).';
+        statAlgo.innerText = 'FFmpeg Góc Dưới Phải';
+      } else if (algo === 'delogo_bl') {
+        hint.innerText = 'FFmpeg delogo góc dưới trái.';
+        statAlgo.innerText = 'FFmpeg Góc Dưới Trái';
+      } else if (algo === 'delogo_tr') {
+        hint.innerText = 'FFmpeg delogo góc trên phải.';
+        statAlgo.innerText = 'FFmpeg Góc Trên Phải';
+      } else if (algo === 'delogo_tl') {
+        hint.innerText = 'FFmpeg delogo góc trên trái.';
+        statAlgo.innerText = 'FFmpeg Góc Trên Trái';
+      }
+    }
+
+    function updateDelogoStats() {
+      const totalCount = delogoInputMode === 'upload' ? delogoUploadFiles.length : delogoSelectedScannedPaths.size;
+      document.getElementById('delogo-stat-total').innerText = totalCount;
+    }
+
+    async function startDelogoProcessing() {
+      const mode = document.getElementById('cfg-delogo-algorithm').value;
+      const outputDir = document.getElementById('cfg-delogo-output-dir').value.trim() || 'output/studio/delogo';
+      const customX = document.getElementById('cfg-custom-x').value;
+      const customY = document.getElementById('cfg-custom-y').value;
+      const customW = document.getElementById('cfg-custom-w').value;
+      const customH = document.getElementById('cfg-custom-h').value;
+
+      const btnStart = document.getElementById('btn-delogo-start');
+      const badgeStatus = document.getElementById('badge-delogo-status');
+      const statProcessing = document.getElementById('delogo-stat-processing');
+      const statCompleted = document.getElementById('delogo-stat-completed');
+      const barProgress = document.getElementById('bar-delogo-progress');
+      const lblProgress = document.getElementById('lbl-delogo-progress-percent');
+      const tbody = document.getElementById('delogo-table-body');
+
+      let targetCount = 0;
+      if (delogoInputMode === 'upload') {
+        if (delogoUploadFiles.length === 0) {
+          alert('Vui lòng chọn hoặc kéo thả ít nhất 1 ảnh/video để xóa logo!');
+          return;
+        }
+        targetCount = delogoUploadFiles.length;
+      } else {
+        if (delogoSelectedScannedPaths.size === 0) {
+          alert('Vui lòng quét và tích chọn ít nhất 1 ảnh/video để xóa logo!');
+          return;
+        }
+        targetCount = delogoSelectedScannedPaths.size;
+      }
+
+      btnStart.disabled = true;
+      btnStart.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> ĐANG XÓA LOGO...`;
+      badgeStatus.className = 'text-xs px-2.5 py-1 rounded-full font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20';
+      badgeStatus.innerText = 'Đang xử lý';
+      statProcessing.innerText = targetCount;
+      statCompleted.innerText = '0';
+      barProgress.style.width = '10%';
+      lblProgress.innerText = '10%';
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" class="py-12 text-center text-slate-400">
+            <div class="flex flex-col items-center gap-2">
+              <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-indigo-400"></i>
+              <span>Đang xử lý ${targetCount} file với thuật toán ${mode}... Vui lòng đợi trong giây lát!</span>
+            </div>
+          </td>
+        </tr>
+      `;
+      lucide.createIcons();
+
+      try {
+        let responseData = null;
+        if (delogoInputMode === 'upload') {
+          const formData = new FormData();
+          delogoUploadFiles.forEach(f => formData.append('files', f));
+          formData.append('mode', mode);
+          formData.append('output_dir', outputDir);
+          if (customX) formData.append('custom_x', customX);
+          if (customY) formData.append('custom_y', customY);
+          if (customW) formData.append('custom_w', customW);
+          if (customH) formData.append('custom_h', customH);
+
+          barProgress.style.width = '30%';
+          lblProgress.innerText = '30%';
+
+          const res = await fetch('/api/studio/delogo/upload', {
+            method: 'POST',
+            body: formData
+          });
+          responseData = await res.json();
+          if (!res.ok) throw new Error(responseData.detail || responseData.error || 'Lỗi xử lý');
+        } else {
+          barProgress.style.width = '30%';
+          lblProgress.innerText = '30%';
+
+          const res = await fetch('/api/studio/delogo/process-paths', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              file_paths: Array.from(delogoSelectedScannedPaths),
+              output_dir: outputDir,
+              mode: mode,
+              custom_x: customX ? parseInt(customX) : null,
+              custom_y: customY ? parseInt(customY) : null,
+              custom_w: customW ? parseInt(customW) : null,
+              custom_h: customH ? parseInt(customH) : null,
+            })
+          });
+          responseData = await res.json();
+          if (!res.ok) throw new Error(responseData.detail || responseData.error || 'Lỗi xử lý');
+        }
+
+        delogoResults = responseData.results || [];
+        barProgress.style.width = '100%';
+        lblProgress.innerText = '100%';
+        const successCount = delogoResults.filter(r => r.success).length;
+        statCompleted.innerText = successCount;
+        statProcessing.innerText = '0';
+
+        badgeStatus.className = 'text-xs px-2.5 py-1 rounded-full font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        badgeStatus.innerText = 'Đã hoàn thành';
+
+        renderDelogoResultsTable();
+      } catch (err) {
+        alert('Lỗi xử lý xóa logo: ' + err.message);
+        badgeStatus.className = 'text-xs px-2.5 py-1 rounded-full font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+        badgeStatus.innerText = 'Thất bại';
+      } finally {
+        btnStart.disabled = false;
+        btnStart.innerHTML = `<i data-lucide="wand-2" class="w-4 h-4"></i> BẮT ĐẦU XÓA LOGO`;
+        lucide.createIcons();
+      }
+    }
+
+    function renderDelogoResultsTable() {
+      const tbody = document.getElementById('delogo-table-body');
+      if (!delogoResults || delogoResults.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-500">Chưa có kết quả xử lý.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      delogoResults.forEach((r, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-900/50 transition';
+
+        const sizeMb = r.clean_size_bytes ? (r.clean_size_bytes / (1024 * 1024)).toFixed(1) : ((r.size_bytes || 0) / (1024 * 1024)).toFixed(1);
+        const resText = r.width ? `${r.width}x${r.height}` : '';
+        const durText = r.duration ? `${r.duration}s` : '';
+        const isVideo = r.is_video === true || r.media_type === 'video' || isVideoFilename(r.filename || r.clean_filename);
+        const typeLabel = isVideo ? 'VIDEO' : 'ẢNH';
+        const typeClass = isVideo ? 'bg-violet-500/10 text-violet-300 border-violet-500/20' : 'bg-sky-500/10 text-sky-300 border-sky-500/20';
+        const modeLabels = {
+          auto: 'Tự động',
+          lossless: 'Lossless',
+          inpaint: 'Inpaint',
+          delogo_br: 'Delogo BR',
+          delogo_bl: 'Delogo BL',
+          delogo_tr: 'Delogo TR',
+          delogo_tl: 'Delogo TL',
+          custom: 'Custom',
+        };
+        const modeLabel = modeLabels[r.mode] || r.mode || 'auto';
+
+        let statusHtml = '';
+        if (r.success) {
+          statusHtml = `<span class="text-emerald-400 text-xs flex items-center gap-1 font-medium"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Đã làm sạch</span>`;
+        } else {
+          statusHtml = `<span class="text-rose-400 text-xs flex items-center gap-1 font-medium" title="${r.error || ''}"><i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Lỗi</span>`;
+        }
+
+        const origUrl = r.original_url || '';
+        const cleanUrl = r.clean_url || '';
+
+        let actionsHtml = '';
+        if (r.success && origUrl && cleanUrl) {
+          actionsHtml = `
+            <div class="flex items-center justify-end gap-1.5">
+              <button onclick="openCompareModal('${origUrl}', '${cleanUrl}', '${r.clean_filename}', ${isVideo})" title="So sánh trước & sau" class="px-2 py-1 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white rounded text-[11px] font-medium flex items-center gap-1 transition">
+                <i data-lucide="columns-2" class="w-3 h-3"></i> So sánh
+              </button>
+              <button onclick="previewMedia('${r.clean_path.replace(/\\/g, '/')}', '${r.clean_filename}')" title="Xem file sạch" class="p-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] transition">
+                <i data-lucide="${isVideo ? 'play' : 'image'}" class="w-3.5 h-3.5"></i>
+              </button>
+              <a href="${cleanUrl}" download="${r.clean_filename}" title="Tải về máy" class="p-1 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded text-[11px] transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              </a>
+            </div>
+          `;
+        } else if (r.success && cleanUrl) {
+          actionsHtml = `
+            <div class="flex items-center justify-end gap-1.5">
+              <button onclick="previewMedia('${r.clean_path.replace(/\\/g, '/')}', '${r.clean_filename}')" class="px-2 py-1 bg-indigo-600 text-white rounded text-[11px] flex items-center gap-1">
+                <i data-lucide="${isVideo ? 'play' : 'image'}" class="w-3 h-3"></i> Xem
+              </button>
+            </div>
+          `;
+        }
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-mono text-slate-400 font-semibold">${idx + 1}</td>
+          <td class="py-2.5 px-3">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="${isVideo ? 'video' : 'image'}" class="w-3.5 h-3.5 ${isVideo ? 'text-violet-400' : 'text-sky-400'} shrink-0"></i>
+              <span class="text-[9px] px-1.5 py-0.5 rounded border ${typeClass} shrink-0">${typeLabel}</span>
+              <span class="font-medium text-slate-200 truncate max-w-[180px]" title="${r.filename}">${r.clean_filename || r.filename}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] text-slate-500 font-mono mt-0.5">
+              ${resText ? `<span>${resText}</span>` : ''}
+              ${durText ? `<span>${durText}</span>` : ''}
+              <span>${sizeMb} MB</span>
+            </div>
+          </td>
+          <td class="py-2.5 px-3 text-slate-300 font-mono text-[11px]">${modeLabel}</td>
+          <td class="py-2.5 px-3">${statusHtml}</td>
+          <td class="py-2.5 px-3 text-right">${actionsHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      lucide.createIcons();
+    }
+
+    async function openDelogoOutputFolder() {
+      const folder = document.getElementById('cfg-delogo-output-dir').value.trim() || 'output/studio/delogo';
+      await fetch('/api/studio/open-folder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: folder })
+      });
+    }
+
+    // Comparison Modal Logic (images & videos)
+    function openCompareModal(origUrl, cleanUrl, filename, isVideo) {
+      const videoCompare = isVideo === true || (isVideo === undefined && !isImageFilename(filename));
+      const title = document.getElementById('compare-modal-title');
+      const subtitle = document.getElementById('compare-modal-subtitle');
+      const vOrig = document.getElementById('compare-video-orig');
+      const vClean = document.getElementById('compare-video-clean');
+      const iOrig = document.getElementById('compare-img-orig');
+      const iClean = document.getElementById('compare-img-clean');
+      const btnDownload = document.getElementById('btn-compare-download');
+      const downloadLabel = document.getElementById('lbl-compare-download');
+      const syncControls = document.getElementById('compare-sync-controls');
+
+      title.innerText = `So Sánh: ${filename}`;
+      subtitle.innerText = videoCompare
+        ? 'Phát đồng bộ cả 2 video để đối chiếu chi tiết vùng logo'
+        : 'Đối chiếu chi tiết vùng logo trên ảnh gốc và ảnh đã làm sạch';
+      btnDownload.href = cleanUrl;
+      btnDownload.setAttribute('download', filename);
+      downloadLabel.innerText = videoCompare ? 'Tải Video Sạch' : 'Tải Ảnh Sạch';
+
+      if (videoCompare) {
+        iOrig.classList.add('hidden');
+        iClean.classList.add('hidden');
+        iOrig.src = '';
+        iClean.src = '';
+        vOrig.classList.remove('hidden');
+        vClean.classList.remove('hidden');
+        vOrig.src = origUrl;
+        vClean.src = cleanUrl;
+        syncControls.classList.remove('hidden');
+
+        // Hook sync playback
+        vOrig.onplay = () => { if (vClean.paused) vClean.play(); };
+        vOrig.onpause = () => { if (!vClean.paused) vClean.pause(); };
+        vOrig.onseeked = () => { vClean.currentTime = vOrig.currentTime; };
+        vClean.onplay = () => { if (vOrig.paused) vOrig.play(); };
+        vClean.onpause = () => { if (!vOrig.paused) vOrig.pause(); };
+        vClean.onseeked = () => { vOrig.currentTime = vClean.currentTime; };
+      } else {
+        vOrig.pause();
+        vClean.pause();
+        vOrig.src = '';
+        vClean.src = '';
+        vOrig.classList.add('hidden');
+        vClean.classList.add('hidden');
+        iOrig.classList.remove('hidden');
+        iClean.classList.remove('hidden');
+        iOrig.src = origUrl;
+        iClean.src = cleanUrl;
+        syncControls.classList.add('hidden');
+      }
+
+      document.getElementById('compare-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeCompareModal() {
+      const vOrig = document.getElementById('compare-video-orig');
+      const vClean = document.getElementById('compare-video-clean');
+      const iOrig = document.getElementById('compare-img-orig');
+      const iClean = document.getElementById('compare-img-clean');
+      vOrig.pause();
+      vClean.pause();
+      vOrig.src = '';
+      vClean.src = '';
+      iOrig.src = '';
+      iClean.src = '';
+      document.getElementById('compare-modal').classList.add('hidden');
+    }
+
+    function syncPlayBoth() {
+      const vOrig = document.getElementById('compare-video-orig');
+      const vClean = document.getElementById('compare-video-clean');
+      if (!vOrig.src) return;
+      vClean.currentTime = vOrig.currentTime;
+      vOrig.play();
+      vClean.play();
+    }
+
+    function syncPauseBoth() {
+      document.getElementById('compare-video-orig').pause();
+      document.getElementById('compare-video-clean').pause();
+    }
+
+    function syncRestartBoth() {
+      const vOrig = document.getElementById('compare-video-orig');
+      const vClean = document.getElementById('compare-video-clean');
+      if (!vOrig.src) return;
+      vOrig.currentTime = 0;
+      vClean.currentTime = 0;
+      vOrig.play();
+      vClean.play();
+    }
+
     // Initial Load
+    setupDelogoDropzone();
+    handleDelogoAlgorithmChange();
     loadProfiles(true);
     initEventStream();
     pollStatus();

@@ -352,5 +352,108 @@ def test_remove_video_watermark_lossless(tmp_path):
     assert abs(int(bg_val[2]) - 140) < 20
 
 
+def test_custom_delogo_filter():
+    from agent.services.watermark_remover import get_custom_delogo_filter
+
+    # Bottom right 1280x720
+    f_br = get_custom_delogo_filter(1280, 720, mode="delogo_br")
+    assert "delogo=x=1130:y=575:w=65:h=65" in f_br
+
+    # Bottom left 1280x720: x = 150 - 65 = 85, y = 575
+    f_bl = get_custom_delogo_filter(1280, 720, mode="delogo_bl")
+    assert "delogo=x=85:y=575:w=65:h=65" in f_bl
+
+    # Top right 1280x720: x = 1130, y = 145 - 65 = 80
+    f_tr = get_custom_delogo_filter(1280, 720, mode="delogo_tr")
+    assert "delogo=x=1130:y=80:w=65:h=65" in f_tr
+
+    # Custom
+    f_custom = get_custom_delogo_filter(1280, 720, mode="custom", custom_x=100, custom_y=200, custom_w=80, custom_h=90)
+    assert f_custom == "delogo=x=100:y=200:w=80:h=90"
+
+
+def test_studio_delogo_api_endpoints(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from agent.main import app
+
+    client = TestClient(app)
+
+    # 1. Create a dummy test video file
+    vid_file = tmp_path / "test_import.mp4"
+    vid_file.write_bytes(b"dummy video data for delogo testing")
+
+    # Mock run_delogo to avoid needing ffmpeg to parse dummy bytes
+    def mock_delogo(src, dst, is_video=True, custom_filter=None, force_filter=False, **kwargs):
+        Path(dst).write_bytes(b"clean video data")
+        return True
+
+    from agent.studio import routes
+    monkeypatch.setattr(routes, "run_delogo", mock_delogo)
+
+    # 2. Test scan endpoint
+    scan_res = client.post("/api/studio/delogo/scan", json={"path": str(tmp_path)})
+    assert scan_res.status_code == 200
+    scan_data = scan_res.json()
+    assert scan_data["success"] is True
+    assert len(scan_data["files"]) >= 1
+    assert any(f["name"] == "test_import.mp4" for f in scan_data["files"])
+
+    # 3. Test process-paths endpoint
+    out_dir = tmp_path / "out_delogo"
+    proc_res = client.post(
+        "/api/studio/delogo/process-paths",
+        json={
+            "file_paths": [str(vid_file)],
+            "output_dir": str(out_dir),
+            "mode": "delogo_br",
+        },
+    )
+    assert proc_res.status_code == 200
+    proc_data = proc_res.json()
+    assert proc_data["success"] is True
+    assert len(proc_data["results"]) == 1
+    assert proc_data["results"][0]["success"] is True
+    assert proc_data["results"][0]["clean_filename"] == "test_import_clean.mp4"
+    assert (out_dir / "test_import_clean.mp4").exists()
+
+    # 4. Test upload endpoint
+    upload_res = client.post(
+        "/api/studio/delogo/upload",
+        files=[("files", ("uploaded_sample.mp4", b"dummy video bytes", "video/mp4"))],
+        data={"mode": "lossless", "output_dir": str(out_dir)},
+    )
+    assert upload_res.status_code == 200
+    upload_data = upload_res.json()
+    assert upload_data["success"] is True
+    assert len(upload_data["results"]) == 1
+    assert upload_data["results"][0]["filename"] == "uploaded_sample.mp4"
+    assert upload_data["results"][0]["clean_filename"] == "uploaded_sample_clean.mp4"
+    assert upload_data["results"][0]["media_type"] == "video"
+    assert upload_data["results"][0]["is_video"] is True
+
+    # 5. Images are accepted too (scan + upload).
+    img_file = tmp_path / "test_image.png"
+    img_file.write_bytes(b"\x89PNG\r\n\x1a\n" + b"dummy image bytes")
+    scan_res = client.post("/api/studio/delogo/scan", json={"path": str(tmp_path)})
+    assert scan_res.status_code == 200
+    scan_files = scan_res.json()["files"]
+    assert any(
+        f["name"] == "test_image.png" and f["media_type"] == "image"
+        for f in scan_files
+    )
+
+    upload_img_res = client.post(
+        "/api/studio/delogo/upload",
+        files=[("files", ("uploaded_image.png", b"dummy image bytes", "image/png"))],
+        data={"mode": "auto", "output_dir": str(out_dir)},
+    )
+    assert upload_img_res.status_code == 200
+    img_result = upload_img_res.json()["results"][0]
+    assert img_result["filename"] == "uploaded_image.png"
+    assert img_result["clean_filename"] == "uploaded_image_clean.png"
+    assert img_result["media_type"] == "image"
+    assert img_result["is_video"] is False
+
+
 
 
